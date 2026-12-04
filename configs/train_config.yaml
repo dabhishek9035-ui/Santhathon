@@ -31,20 +31,21 @@ training:
   use_mixed_precision: true   # CUDA AMP (FP16 Tensor Cores on RTX 4050)
   seed: 42
 
-# Stage 2: Fine-tuning with imbalance-aware loss & differential learning rates
+# Stage 2: Imbalance-aware decoupled fine-tuning (classifier + metadata head rebalancing)
 finetuning:
   enabled: true
-  epochs: 12
-  backbone_lr: 0.00005        # Lower LR for pretrained EfficientNet backbone
-  head_lr: 0.0002             # Higher LR for metadata + fusion classifier head
-  weight_decay: 0.01
+  freeze_backbone: true       # Prevents overfitting converged backbone; rebalances fusion/classifier head
+  epochs: 8
+  backbone_lr: 0.00001        # Used only if freeze_backbone is false
+  head_lr: 0.00015            # Rebalances metadata + fusion classifier head
+  weight_decay: 0.03
   betas: [0.9, 0.999]
   scheduler: "cosine"         # "cosine" | "onecycle"
   loss: "logit_adjusted"      # "logit_adjusted" | "cb_focal"
-  logit_adjust_tau: 1.0       # Tau for Logit-Adjusted Cross-Entropy (Menon et al.)
-  cb_beta: 0.9999             # Beta for Class-Balanced Focal Loss (Cui et al.)
+  logit_adjust_tau: 0.5       # Gentler tau for calibrated rebalancing without hurting precision
+  cb_beta: 0.999
   focal_gamma: 2.0
-  early_stopping_patience: 5
+  early_stopping_patience: 4
 
 # Stage 3: Post-hoc threshold tuning on validation set
 threshold_tuning:

@@ -16,14 +16,14 @@ from pipelines.ingestion.ingest_ham10000 import ingest_ham10000
 from pipelines.preprocessing.build_splits import build_splits
 from pipelines.training.evaluate import evaluate
 from pipelines.training.threshold_tuning import tune_thresholds
-from pipelines.training.train import train
+from pipelines.training.train import finetune, train
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Skin Cancer Detection ML Pipeline Runner")
     parser.add_argument(
         "--stage",
-        choices=["ingest", "preprocess", "train", "tune_thresholds", "evaluate", "all"],
+        choices=["ingest", "preprocess", "train", "finetune", "tune_thresholds", "evaluate", "all"],
         default="all",
         help="Pipeline stage to execute.",
     )
@@ -69,6 +69,9 @@ def main() -> None:
                 run_finetune=False if args.skip_finetune else None,
             )
         )
+
+    if args.stage == "finetune":
+        checkpoint_path = str(finetune(args.data_config, args.train_config))
 
     if args.stage in ("tune_thresholds", "all"):
         thresholds_path = str(
