@@ -1,0 +1,94 @@
+[
+  {
+    "code": "nv",
+    "name": "Melanocytic nevi",
+    "common": "Common moles",
+    "description": "Moles are growths made up of pigment-producing cells. They can be flat or raised and vary in color.",
+    "signs": "Many ordinary moles are round or oval, have an even color and look similar to a person’s other moles.",
+    "precautions": "Get to know your usual pattern. Arrange an exam for a mole that changes size, shape or color, or looks different from the others.",
+    "afterDiagnosis": "A typical mole confirmed as benign can usually be left alone. Ask whether a baseline photograph or regular skin checks would help you track changes.",
+    "sources": [
+      "https://dermnetnz.org/topics/melanocytic-naevus"
+    ],
+    "id": "ISIC_0031588"
+  },
+  {
+    "code": "mel",
+    "name": "Melanoma",
+    "common": "Pigment-cell cancer",
+    "description": "Melanoma is a cancer of pigment-producing cells. It can develop in an existing mole or appear as a new spot.",
+    "signs": "A melanoma may have an uneven outline, several colors or a changing shape. It can also be small or pink. A new mark on a sole, palm or under a nail deserves attention too.",
+    "precautions": "Arrange a prompt skin exam for a new or changing spot. Avoid tanning beds and use shade, protective clothing and broad-spectrum sunscreen outdoors.",
+    "afterDiagnosis": "Contact your treating team promptly to review the biopsy result and stage. Ask what surgery is needed, whether lymph node assessment is appropriate, and when to return for skin and lymph node checks.",
+    "sources": [
+      "https://dermnetnz.org/topics/melanoma"
+    ],
+    "id": "ISIC_0030443"
+  },
+  {
+    "code": "bcc",
+    "name": "Basal cell carcinoma",
+    "common": "Basal cell skin cancer",
+    "description": "A skin cancer that begins in basal cells. It often occurs on areas exposed to sunlight.",
+    "signs": "A slowly growing shiny bump, a scaly patch, or a sore that heals and then opens again can be a sign. The spot may also look brown or dark.",
+    "precautions": "Have a persistent or repeatedly bleeding sore examined. Protect exposed skin with shade, clothing and sunscreen.",
+    "afterDiagnosis": "Ask which treatment fits the size, location and type of the cancer. Surgery is common. Before leaving, ask how to care for the treated area and when to have your skin checked for another lesion.",
+    "sources": [
+      "https://dermnetnz.org/topics/basal-cell-carcinoma"
+    ],
+    "id": "ISIC_0034093"
+  },
+  {
+    "code": "bkl",
+    "name": "Benign keratosis-like lesions",
+    "common": "Keratosis group",
+    "description": "This dataset category groups several benign lesions, including seborrheic keratoses and solar lentigines.",
+    "signs": "A seborrheic keratosis can look waxy or appear stuck to the skin. A solar lentigo is usually flat. These are different conditions grouped under one model label.",
+    "precautions": "Avoid scraping the spot or applying wart remover. If it changes, bleeds without injury or becomes difficult to recognize, arrange an examination.",
+    "afterDiagnosis": "Ask which type of lesion was identified. A confirmed seborrheic keratosis can usually be left alone. If it repeatedly catches on clothing or itches, ask about removal and possible changes in skin color afterward.",
+    "sources": [
+      "https://dermnetnz.org/topics/seborrhoeic-keratosis"
+    ],
+    "id": "ISIC_0029836"
+  },
+  {
+    "code": "akiec",
+    "name": "Actinic keratoses and intraepithelial carcinoma",
+    "common": "Sun-related lesions",
+    "description": "This combined category includes actinic keratoses and squamous cell carcinoma in situ. The classifier cannot distinguish the two within this group.",
+    "signs": "An actinic keratosis may feel like a rough patch on sun-exposed skin. Squamous cell carcinoma in situ is an early cancer in the outer skin layer and may appear as a persistent scaly patch.",
+    "precautions": "Protect the scalp, ears, face and hands from sun exposure. Arrange prompt assessment if a patch thickens, becomes tender, grows or develops an open sore.",
+    "afterDiagnosis": "Ask which diagnosis applies and whether a biopsy is needed. For actinic keratosis, discuss treating one spot or a wider sun-damaged area. For carcinoma in situ, agree on a treatment and follow-up plan with your dermatologist.",
+    "sources": [
+      "https://dermnetnz.org/topics/actinic-keratosis",
+      "https://dermnetnz.org/topics/intraepidermal-squamous-cell-carcinoma"
+    ],
+    "id": "ISIC_0025178"
+  },
+  {
+    "code": "df",
+    "name": "Dermatofibroma",
+    "common": "Fibrous skin growth",
+    "description": "A usually benign growth of fibrous tissue in the skin. It often feels like a small, firm bump.",
+    "signs": "A dermatofibroma often feels like a firm button under the skin, commonly on a leg. It may dimple with pressure, but that feature alone cannot identify it.",
+    "precautions": "Shave carefully around a raised bump. Have it rechecked if it grows quickly, breaks down or changes shape or color.",
+    "afterDiagnosis": "Most confirmed dermatofibromas need no treatment. If one is persistently painful or catches on clothing, ask whether removal would help and how large the scar could be.",
+    "sources": [
+      "https://dermnetnz.org/topics/dermatofibroma"
+    ],
+    "id": "ISIC_0027613"
+  },
+  {
+    "code": "vasc",
+    "name": "Vascular lesions",
+    "common": "Blood vessel lesions",
+    "description": "This category groups lesions involving blood vessels, including angiomas. Their appearance varies across conditions.",
+    "signs": "A cherry angioma is one example. It often appears as a small red or purple bump. Other blood vessel lesions can look different, and color alone cannot identify the cause.",
+    "precautions": "Avoid picking or shaving over a raised spot. Seek assessment for unexplained bleeding, rapid growth or a marked change in color.",
+    "afterDiagnosis": "Ask which type of vascular lesion you have. A confirmed cherry angioma usually needs no treatment. If it repeatedly bleeds after minor knocks, discuss removal. Other vascular conditions may need a different plan.",
+    "sources": [
+      "https://dermnetnz.org/topics/cherry-angioma"
+    ],
+    "id": "ISIC_0029404"
+  }
+]

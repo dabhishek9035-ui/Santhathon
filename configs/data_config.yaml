@@ -1,0 +1,66 @@
+# Data & Dataset Configuration
+paths:
+  raw_ham10000_dir: "data/raw/ham10000"
+  raw_ham10000_metadata: "data/raw/ham10000/HAM10000_metadata.csv"
+  raw_external_eval_dir: "data/raw/external_eval"
+  raw_external_eval_metadata: "data/raw/external_eval/metadata.csv"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  splits_dir: "data/splits"
+
+# Standard HAM10000 7-class diagnostic taxonomy
+classes:
+  akiec:
+    index: 0
+    name: "Actinic keratoses and intraepithelial carcinoma"
+    risk_level: "high"
+  bcc:
+    index: 1
+    name: "Basal cell carcinoma"
+    risk_level: "high"
+  bkl:
+    index: 2
+    name: "Benign keratosis-like lesions"
+    risk_level: "low"
+  df:
+    index: 3
+    name: "Dermatofibroma"
+    risk_level: "low"
+  mel:
+    index: 4
+    name: "Melanoma"
+    risk_level: "critical"
+  nv:
+    index: 5
+    name: "Melanocytic nevi"
+    risk_level: "low"
+  vasc:
+    index: 6
+    name: "Vascular lesions"
+    risk_level: "low"
+
+# Folder-name -> HAM10000 dx mapping for folder-structured ISIC archive in data/raw/external_eval/
+external_folder_mapping:
+  actinic keratosis: "akiec"
+  squamous cell carcinoma: "akiec"
+  basal cell carcinoma: "bcc"
+  pigmented benign keratosis: "bkl"
+  seborrheic keratosis: "bkl"
+  dermatofibroma: "df"
+  melanoma: "mel"
+  nevus: "nv"
+  vascular lesion: "vasc"
+
+preprocessing:
+  image_size: 260  # 224 for efficientnet_b0, 260 for efficientnet_b2
+  apply_hair_removal: false
+  apply_color_constancy: true
+  allowed_extensions: [".jpg", ".jpeg", ".png"]
+
+splits:
+  # Hold out lesion-grouped HAM10000 fractions so all 7 classes (incl. bcc & vasc)
+  # are covered in val/test, then augment val/test with deduplicated external images.
+  ham_val_ratio: 0.15
+  ham_test_ratio: 0.15
+  external_val_ratio: 0.5
+  random_seed: 42

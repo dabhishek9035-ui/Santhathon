@@ -1,0 +1,61 @@
+# PyTorch CUDA Training, Fine-Tuning & Threshold Tuning Configuration
+# Tuned for NVIDIA GeForce RTX 4050 Laptop GPU (6 GB VRAM)
+model:
+  # Supported native torchvision backbones: "efficientnet_b0", "efficientnet_b2"
+  backbone: "efficientnet_b2"
+  pretrained: true
+  num_classes: 7
+  dropout: 0.35
+  drop_path_rate: 0.0
+  use_metadata: true
+  metadata_hidden_dim: 64
+  fusion_hidden_dim: 256
+
+# Stage 1: Initial training with AdamW (L2 + momentum betas), Cosine/OneCycle LR, CE or Focal loss
+training:
+  device: "cuda"              # "cuda" | "auto" | "cpu"
+  epochs: 20
+  batch_size: 16              # Fits comfortably in 6 GB VRAM @ 260x260
+  grad_accum_steps: 2         # Effective batch size = 16 * 2 = 32
+  num_workers: 0              # Avoids Windows multiprocessing spawn deadlock with cv2 + CUDA
+  learning_rate: 0.0003
+  weight_decay: 0.01          # L2 regularization in AdamW
+  betas: [0.9, 0.999]         # Momentum (beta1) & RMSProp decay (beta2) for AdamW
+  scheduler: "onecycle"       # "cosine" | "onecycle"
+  max_lr: 0.0005              # Used by OneCycleLR
+  pct_start: 0.2              # Warmup fraction for OneCycleLR
+  loss: "focal"               # "weighted_ce" | "focal"
+  focal_gamma: 2.0
+  label_smoothing: 0.05
+  early_stopping_patience: 6
+  use_mixed_precision: true   # CUDA AMP (FP16 Tensor Cores on RTX 4050)
+  seed: 42
+
+# Stage 2: Fine-tuning with imbalance-aware loss & differential learning rates
+finetuning:
+  enabled: true
+  epochs: 12
+  backbone_lr: 0.00005        # Lower LR for pretrained EfficientNet backbone
+  head_lr: 0.0002             # Higher LR for metadata + fusion classifier head
+  weight_decay: 0.01
+  betas: [0.9, 0.999]
+  scheduler: "cosine"         # "cosine" | "onecycle"
+  loss: "logit_adjusted"      # "logit_adjusted" | "cb_focal"
+  logit_adjust_tau: 1.0       # Tau for Logit-Adjusted Cross-Entropy (Menon et al.)
+  cb_beta: 0.9999             # Beta for Class-Balanced Focal Loss (Cui et al.)
+  focal_gamma: 2.0
+  early_stopping_patience: 5
+
+# Stage 3: Post-hoc threshold tuning on validation set
+threshold_tuning:
+  enabled: true
+  melanoma_code: "mel"
+  min_melanoma_recall: 0.85   # Enforce high melanoma sensitivity during threshold search
+  search_steps: 41
+  output_path: "models/checkpoints/thresholds.json"
+
+output:
+  checkpoint_dir: "models/checkpoints"
+  stage1_model_name: "stage1_best.pth"
+  best_model_name: "best_model.pth"
+  metrics_path: "models/checkpoints/training_metrics.json"

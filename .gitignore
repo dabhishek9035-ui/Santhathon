@@ -1,0 +1,74 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.venv/
+venv/
+ENV/
+env/
+
+# Environment variables
+.env
+.env.local
+
+# Datasets & Large Artifacts (keep directory structure via .gitkeep & README.md)
+data/raw/ham10000/*
+!data/raw/ham10000/.gitkeep
+data/raw/external_eval/*
+!data/raw/external_eval/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/**/*
+!data/processed/**/.gitkeep
+data/splits/*.csv
+
+# Model Weights & Exports
+models/checkpoints/*
+!models/checkpoints/.gitkeep
+models/exported/*
+!models/exported/.gitkeep
+
+# Logs & Experiment Tracking
+logs/
+mlruns/
+wandb/
+runs/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Frontend (Node / Vite)
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,12 @@
+# Inference Configuration
+model:
+  backbone: "efficientnet_b2"
+  num_classes: 7
+  checkpoint_path: "models/checkpoints/best_model.pth"
+  thresholds_path: "models/checkpoints/thresholds.json"
+  image_size: 260 # 224 for efficientnet_b0, 260 for efficientnet_b2
+
+inference:
+  device: "auto" # auto | cuda | cpu
+  top_k: 3
+  use_tuned_thresholds: true
