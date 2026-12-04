@@ -23,7 +23,8 @@ from pipelines.training.dataset import SkinLesionDataset
 from pipelines.training.metadata import ClinicalMetadataEncoder
 from pipelines.training.metrics import compute_classification_metrics
 from pipelines.training.model import build_model
-from pipelines.training.threshold_tuning import apply_class_multipliers
+from pipelines.training.threshold_tuning import apply_class_multipliers, apply_temperature_and_bias
+from pipelines.training.tta import predict_logits_with_tta
 
 logger = logging.getLogger(__name__)
 
@@ -33,6 +34,8 @@ def evaluate(
     data_config_path: str | Path = "configs/data_config.yaml",
     thresholds_path: str | Path | None = "models/checkpoints/thresholds.json",
     output_path: str | Path = "models/checkpoints/test_evaluation.json",
+    tta_views: int = 8,
+    use_multiscale_tta: bool = True,
 ) -> dict[str, Any]:
     with open(data_config_path, "r", encoding="utf-8") as f:
         data_cfg = yaml.safe_load(f)
@@ -72,20 +75,29 @@ def evaluate(
     )
     test_loader = DataLoader(test_ds, batch_size=32, shuffle=False, num_workers=0)
 
-    all_probs: list[np.ndarray] = []
+    all_logits: list[np.ndarray] = []
     all_targets: list[int] = []
 
     with torch.inference_mode():
-        for images, metadata, labels in tqdm(test_loader, desc="Evaluating test split"):
-            images = images.to(device)
-            meta_input = metadata.to(device) if model.use_metadata else None
-            logits = model(images, meta_input)
-            all_probs.append(torch.softmax(logits, dim=1).cpu().numpy())
+        for images, metadata, labels in tqdm(
+            test_loader,
+            desc=f"Evaluating test split ({tta_views}-view{' + multiscale' if use_multiscale_tta else ''} TTA)",
+        ):
+            images = images.to(device, non_blocking=True)
+            meta_input = metadata.to(device, non_blocking=True) if model.use_metadata else None
+            logits = predict_logits_with_tta(
+                model,
+                images,
+                meta_input,
+                num_views=tta_views,
+                use_multiscale=use_multiscale_tta,
+            )
+            all_logits.append(logits.cpu().numpy())
             all_targets.extend(labels.tolist())
 
-    probs_arr = np.concatenate(all_probs, axis=0)
+    logits_arr = np.concatenate(all_logits, axis=0)
     targets_arr = np.asarray(all_targets, dtype=int)
-    raw_preds = np.argmax(probs_arr, axis=1)
+    raw_preds = np.argmax(logits_arr, axis=1)
 
     raw_summary = compute_classification_metrics(targets_arr, raw_preds, idx_to_code)
     results: dict[str, Any] = {
@@ -114,10 +126,19 @@ def evaluate(
 
     if thresholds_path is not None and Path(thresholds_path).exists():
         t_data = json.loads(Path(thresholds_path).read_text(encoding="utf-8"))
-        multipliers = t_data["class_multipliers"]
-        tuned_preds = apply_class_multipliers(probs_arr, multipliers)
+        if "logit_biases" in t_data:
+            temperature = float(t_data.get("temperature", 1.0))
+            logit_biases = t_data["logit_biases"]
+            tuned_preds = apply_temperature_and_bias(logits_arr, temperature, logit_biases)
+            results["temperature"] = temperature
+            results["logit_biases"] = logit_biases
+        else:
+            probs_arr = torch.softmax(torch.tensor(logits_arr), dim=1).numpy()
+            multipliers = t_data["class_multipliers"]
+            tuned_preds = apply_class_multipliers(probs_arr, multipliers)
+            results["tuned_multipliers"] = multipliers
+
         tuned_summary = compute_classification_metrics(targets_arr, tuned_preds, idx_to_code)
-        results["tuned_multipliers"] = multipliers
         results["tuned_metrics"] = tuned_summary
         results["tuned_classification_report"] = classification_report(
             targets_arr,

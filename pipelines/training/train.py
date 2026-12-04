@@ -112,6 +112,8 @@ def _run_epoch(
     scaler: torch.amp.GradScaler | None = None,
     batch_scheduler: torch.optim.lr_scheduler.LRScheduler | None = None,
     grad_accum_steps: int = 1,
+    metadata_dropout_prob: float = 0.0,
+    unknown_meta_tensor: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     is_train = optimizer is not None
     model.train(is_train)
@@ -129,6 +131,16 @@ def _run_epoch(
     ):
         images = images.to(device, non_blocking=True)
         meta_input = metadata.to(device, non_blocking=True) if model.use_metadata else None
+        if (
+            is_train
+            and meta_input is not None
+            and metadata_dropout_prob > 0.0
+            and unknown_meta_tensor is not None
+        ):
+            drop_mask = torch.rand(meta_input.size(0), device=device) < metadata_dropout_prob
+            if drop_mask.any():
+                meta_input = meta_input.clone()
+                meta_input[drop_mask] = unknown_meta_tensor
         labels = labels.to(device, non_blocking=True)
 
         with torch.set_grad_enabled(is_train):
@@ -219,10 +231,18 @@ def _run_training_loop(
     image_size: int,
     m_cfg: dict[str, Any],
     metadata_encoder: ClinicalMetadataEncoder | None,
+    metadata_dropout_prob: float = 0.0,
 ) -> tuple[list[dict[str, Any]], float]:
     best_f1 = -1.0
     no_improve = 0
     history: list[dict[str, Any]] = []
+    unknown_meta_tensor = (
+        torch.from_numpy(
+            metadata_encoder.encode_record(age=None, sex="unknown", localization="unknown")
+        ).to(device)
+        if metadata_encoder is not None and metadata_dropout_prob > 0.0
+        else None
+    )
 
     for epoch in range(1, epochs + 1):
         train_m = _run_epoch(
@@ -235,6 +255,8 @@ def _run_training_loop(
             scaler=scaler,
             batch_scheduler=scheduler if step_per_batch else None,
             grad_accum_steps=grad_accum_steps,
+            metadata_dropout_prob=metadata_dropout_prob,
+            unknown_meta_tensor=unknown_meta_tensor,
         )
         val_m = _run_epoch(model, val_loader, criterion, device, idx_to_code)
         if not step_per_batch:
@@ -527,6 +549,10 @@ def _run_stage2_finetune(
         max_lr=max_lr,
     )
 
+    metadata_dropout_prob = float(ft_cfg.get("metadata_dropout_prob", 0.0))
+    if metadata_dropout_prob > 0.0:
+        logger.info("Stage 2: Enabling %.0f%% random metadata dropout.", metadata_dropout_prob * 100)
+
     stage2_tmp_path = best_path.with_name("stage2_best.pth")
     ft_history, ft_best_f1 = _run_training_loop(
         stage_name="stage2_finetune",
@@ -547,6 +573,7 @@ def _run_stage2_finetune(
         image_size=image_size,
         m_cfg=m_cfg,
         metadata_encoder=metadata_encoder,
+        metadata_dropout_prob=metadata_dropout_prob,
     )
 
     # Guard against regression: keep whichever checkpoint achieved higher validation Macro F1

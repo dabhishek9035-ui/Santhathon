@@ -10,3 +10,4 @@ inference:
   device: "auto" # auto | cuda | cpu
   top_k: 3
   use_tuned_thresholds: true
+  tta_views: 8 # 1 (off) | 4 (flips) | 8 (full dihedral rotations + flips)

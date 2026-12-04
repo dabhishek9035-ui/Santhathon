@@ -15,6 +15,7 @@ from pipelines.preprocessing.image_cleaning import preprocess_image
 from pipelines.preprocessing.transforms import get_eval_transforms
 from pipelines.training.metadata import ClinicalMetadataEncoder
 from pipelines.training.model import SkinLesionMultimodalNet, build_model
+from pipelines.training.tta import predict_logits_with_tta
 
 logger = logging.getLogger(__name__)
 
@@ -51,8 +52,12 @@ class InferenceService:
             self.data_cfg["preprocessing"].get("apply_hair_removal", False)
         )
         self.transforms = get_eval_transforms(self.image_size)
+        self.tta_views = int(self.inf_cfg.get("inference", {}).get("tta_views", 8))
+        self.use_multiscale_tta = bool(self.inf_cfg.get("inference", {}).get("use_multiscale_tta", True))
         self.model: SkinLesionMultimodalNet | None = None
         self.metadata_encoder: ClinicalMetadataEncoder | None = None
+        self.temperature: float = 1.0
+        self.logit_biases: np.ndarray | None = None
         self.class_multipliers: np.ndarray | None = None
 
         self._try_load_model()
@@ -113,8 +118,17 @@ class InferenceService:
         t_path = Path(self.inf_cfg["model"].get("thresholds_path", "models/checkpoints/thresholds.json"))
         if t_path.exists():
             data = json.loads(t_path.read_text(encoding="utf-8"))
-            self.class_multipliers = np.asarray(data["class_multipliers"], dtype=np.float64)
-            logger.info("Loaded tuned class multipliers from %s", t_path)
+            self.temperature = float(data.get("temperature", 1.0))
+            if "logit_biases" in data:
+                self.logit_biases = np.asarray(data["logit_biases"], dtype=np.float64)
+                logger.info(
+                    "Loaded Temperature (T=%.4f) & logit biases from %s",
+                    self.temperature,
+                    t_path,
+                )
+            elif "class_multipliers" in data:
+                self.class_multipliers = np.asarray(data["class_multipliers"], dtype=np.float64)
+                logger.info("Loaded tuned class multipliers from %s", t_path)
 
     @torch.inference_mode()
     def predict(
@@ -142,15 +156,30 @@ class InferenceService:
             )
             meta_tensor = torch.from_numpy(meta_vec).unsqueeze(0).to(self.device)
 
-        logits = self.model(tensor, meta_tensor)
-        probs = torch.softmax(logits, dim=1).squeeze(0).cpu().numpy()
+        avg_logits = predict_logits_with_tta(
+            self.model,
+            tensor,
+            meta_tensor,
+            num_views=self.tta_views,
+            use_multiscale=self.use_multiscale_tta,
+        ).squeeze(0)
 
-        if self.class_multipliers is not None and len(self.class_multipliers) == len(probs):
+        calibrated_logits = avg_logits / max(self.temperature, 1e-4)
+        probs = torch.softmax(calibrated_logits, dim=0).cpu().numpy()
+
+        if self.logit_biases is not None and len(self.logit_biases) == len(probs):
+            biased_logits = calibrated_logits.cpu().numpy() + self.logit_biases
+            adjusted_scores = torch.softmax(torch.tensor(biased_logits), dim=0).numpy()
+            top_idx = int(np.argmax(biased_logits))
+            thresholds_applied = True
+        elif self.class_multipliers is not None and len(self.class_multipliers) == len(probs):
             adjusted_scores = probs * self.class_multipliers
             top_idx = int(np.argmax(adjusted_scores))
+            thresholds_applied = True
         else:
             adjusted_scores = probs
             top_idx = int(np.argmax(probs))
+            thresholds_applied = False
 
         predictions = []
         for idx, prob in enumerate(probs):
@@ -171,7 +200,7 @@ class InferenceService:
         return {
             "top_prediction": top_prediction,
             "predictions": predictions,
-            "thresholds_applied": self.class_multipliers is not None,
+            "thresholds_applied": thresholds_applied,
             "disclaimer": (
                 "For research and educational use only. Not a substitute for professional "
                 "dermatological diagnosis."
